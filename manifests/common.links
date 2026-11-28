@@ -15,3 +15,4 @@ nvim/queries/lua/highlights.scm|.config/nvim/queries/lua/highlights.scm
 bin/dotpackages|.local/bin/dotpackages
 bin/dotrestore|.local/bin/dotrestore
 bin/dotbackup|.local/bin/dotbackup
+fish/functions/dotpull.fish|.config/fish/functions/dotpull.fish
