@@ -34,6 +34,7 @@ jobs:
           bash -n bin/dotbackup
           bash -n bin/dotrestore
           bash -n tests/test-recovery.sh
+          bash -n bin/dotpackages
 
       - name: Prepare isolated repository
         run: |

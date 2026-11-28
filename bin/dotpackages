@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+source "$HOME/dev/dotfiles/lib/dotfiles.sh"
+
+profile="$(bash "$repo/bin/dotprofile" --name)"
+
+usage() {
+    echo "Usage:"
+    echo "  dotpackages --list"
+    echo "  dotpackages --check"
+    echo "  dotpackages --export"
+    echo "  dotpackages --help"
+}
+
+case "${1:-}" in
+    --help|-h|"")
+        usage
+        exit 0
+        ;;
+esac
+
+[[ $# -eq 1 ]] ||
+    die "Specify exactly one operation"
+
+case "$profile" in
+    garuda|cachyos)
+        command -v pacman >/dev/null ||
+            die "Pacman is not installed"
+        ;;
+    *)
+        die "Package management is not supported for: $profile"
+        ;;
+esac
+
+native="$repo/packages/$profile-native.txt"
+foreign="$repo/packages/$profile-foreign.txt"
+
+validate_inventory() {
+    [[ -f "$native" ]] ||
+        die "Missing native package inventory"
+
+    [[ -f "$foreign" ]] ||
+        die "Missing foreign package inventory"
+}
+
+echo "========================================"
+echo "           DOTFILES PACKAGES"
+echo "========================================"
+echo "Profile: $profile"
+echo
+
+case "$1" in
+
+    --list)
+        validate_inventory
+
+        echo "Native packages: $(wc -l < "$native")"
+        echo "Foreign packages: $(wc -l < "$foreign")"
+
+        echo
+        echo "Native package inventory:"
+        cat "$native"
+
+        echo
+        echo "Foreign package inventory:"
+        cat "$foreign"
+        ;;
+
+    --check)
+        validate_inventory
+
+        temporary="$(mktemp -d)"
+        trap 'rm -rf -- "$temporary"' EXIT
+
+        pacman -Qq |
+            LC_ALL=C sort -u > "$temporary/installed"
+
+        cat "$native" "$foreign" |
+            LC_ALL=C sort -u > "$temporary/recorded"
+
+       LC_ALL=C comm -23 \
+        "$temporary/recorded" \
+        "$temporary/installed" \
+        > "$temporary/missing"
+       missing="$(wc -l < "$temporary/missing")"
+
+        echo "Recorded packages: $(wc -l < "$temporary/recorded")"
+        echo "Missing packages: $missing"
+        echo
+
+        if (( missing == 0 )); then
+            echo "[OK] All recorded packages are installed."
+        else
+            echo "Missing packages:"
+            cat "$temporary/missing"
+        fi
+
+        exit "$((missing > 0))"
+        ;;
+
+    --export)
+        mkdir -p "$repo/packages"
+
+        temporary="$(mktemp -d "$repo/packages/.export-XXXXXX")"
+        trap 'rm -rf -- "$temporary"' EXIT
+
+        pacman -Qqen |
+            LC_ALL=C sort -u > "$temporary/native.txt"
+
+        pacman -Qqem |
+            LC_ALL=C sort -u > "$temporary/foreign.txt"
+
+        mv -T -- "$temporary/native.txt" "$native"
+        mv -T -- "$temporary/foreign.txt" "$foreign"
+
+        echo "[EXPORTED] Native packages"
+        echo "[EXPORTED] Foreign packages"
+        echo
+        echo "Native: $(wc -l < "$native")"
+        echo "Foreign: $(wc -l < "$foreign")"
+        echo
+        echo "Review inventory changes using git diff."
+        ;;
+
+    *)
+        die "Unknown operation: $1"
+        ;;
+
+esac
+
