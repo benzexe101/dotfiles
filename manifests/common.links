@@ -13,3 +13,4 @@ nvim/lua/plugins/markdown.lua|.config/nvim/lua/plugins/markdown.lua
 nvim/lua/plugins/telescope.lua|.config/nvim/lua/plugins/telescope.lua
 nvim/lua/plugins/which-key.lua|.config/nvim/lua/plugins/which-key.lua
 nvim/queries/lua/highlights.scm|.config/nvim/queries/lua/highlights.scm
+bin/dotbackup|.local/bin/dotbackup

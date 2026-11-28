@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+umask 077
+
+source "$HOME/dev/dotfiles/lib/dotfiles.sh"
+
+backup_root="$HOME/.local/state/dotfiles-snapshots"
+
+if [[ "${1:-}" == "--list" ]]; then
+    echo "Available configuration snapshots:"
+
+    if [[ -d "$backup_root" ]]; then
+        find "$backup_root" \
+            -mindepth 1 \
+            -maxdepth 1 \
+            -type d \
+            -printf '%f\n' | sort -r
+    else
+        echo "No snapshots available."
+    fi
+
+    exit 0
+fi
+
+parse_args "$@"
+load_manifest
+
+echo "========================================"
+echo "           DOTFILES BACKUP"
+echo "========================================"
+echo "Profile: $profile"
+echo "Configurations: ${#targets[@]}"
+echo
+
+if [[ "$dry_run" == true ]]; then
+    for target in "${targets[@]}"; do
+        if [[ -f "$HOME/$target" ]]; then
+            printf '[DRY RUN] Back up: %s\n' "$target"
+        else
+            printf '[MISSING] %s\n' "$target"
+        fi
+    done
+
+    echo "No files were modified."
+    exit 0
+fi
+
+# Validate every configuration before creating a snapshot.
+for target in "${targets[@]}"; do
+    [[ -f "$HOME/$target" ]] ||
+        die "Missing configuration: $target"
+done
+
+mkdir -p "$backup_root"
+
+snapshot="$(mktemp -d \
+    "$backup_root/$(date +%Y%m%d-%H%M%S)-XXXXXX")"
+
+touch "$snapshot/.incomplete"
+
+count=0
+
+for target in "${targets[@]}"; do
+    destination="$snapshot/files/$target"
+
+    mkdir -p "$(dirname "$destination")"
+
+    cp -pL -- "$HOME/$target" "$destination"
+
+    printf '[BACKED UP] %s\n' "$target"
+
+    ((count+=1))
+done
+
+{
+    echo "Profile: $profile"
+    echo "Hostname: $(hostname)"
+    echo "Created: $(date --iso-8601=seconds)"
+    echo "Git commit: $(git -C "$repo" rev-parse HEAD)"
+    echo "Files: $count"
+} > "$snapshot/metadata.txt"
+
+printf '%s\n' "${targets[@]}" > "$snapshot/files.list"
+
+# Generate SHA-256 checksums for backed-up files.
+(
+    cd "$snapshot"
+    find files -type f -print0 |
+        sort -z |
+        xargs -0 -r sha256sum
+) > "$snapshot/checksums.sha256"
+
+rm -- "$snapshot/.incomplete"
+
+echo
+echo "========================================"
+echo "Files backed up: $count"
+echo "Snapshot: $snapshot"
+echo "========================================"
+
