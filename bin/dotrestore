@@ -1,0 +1,160 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+umask 077
+
+source "$HOME/dev/dotfiles/lib/dotfiles.sh"
+
+backup_root="$HOME/.local/state/dotfiles-snapshots"
+
+usage() {
+    echo "Usage:"
+    echo "  dotrestore --list"
+    echo "  dotrestore SNAPSHOT --verify"
+    echo "  dotrestore SNAPSHOT FILE"
+    echo "  dotrestore SNAPSHOT FILE --dry-run"
+    echo "  dotrestore SNAPSHOT FILE --apply"
+}
+
+case "${1:-}" in
+    --help|-h|"")
+        usage
+        exit 0
+        ;;
+    --list)
+        bash "$repo/bin/dotbackup" --list
+        exit 0
+        ;;
+esac
+
+snapshot_id="$1"
+shift
+
+[[ "$snapshot_id" =~ ^[0-9]{8}-[0-9]{6}-[a-zA-Z0-9]{6}$ ]] ||
+    die "Invalid snapshot ID"
+
+snapshot="$backup_root/$snapshot_id"
+
+[[ -d "$snapshot" && ! -L "$snapshot" ]] ||
+    die "Snapshot not found"
+
+[[ ! -e "$snapshot/.incomplete" ]] ||
+    die "Snapshot is incomplete"
+
+for required in metadata.txt files.list checksums.sha256; do
+    [[ -f "$snapshot/$required" && ! -L "$snapshot/$required" ]] ||
+        die "Missing or invalid snapshot file: $required"
+done
+
+parse_args
+load_manifest
+
+grep -Fxq "Profile: $profile" "$snapshot/metadata.txt" ||
+    die "Snapshot profile does not match current system"
+
+echo "Verifying snapshot integrity..."
+
+# Recalculate checksums instead of trusting paths
+# supplied by the saved checksum file.
+if ! (
+    cd "$snapshot"
+    find files -type f -print0 |
+        sort -z |
+        xargs -0 -r sha256sum |
+        cmp - checksums.sha256
+); then
+    die "Snapshot integrity verification failed"
+fi
+
+echo "[OK] Snapshot checksums verified"
+
+if [[ "${1:-}" == "--verify" && $# -eq 1 ]]; then
+    exit 0
+fi
+
+[[ $# -ge 1 && $# -le 2 ]] ||
+    die "Specify a configuration file"
+
+target="$1"
+mode="${2:---dry-run}"
+
+case "$mode" in
+    --dry-run|--apply) ;;
+    *) die "Unknown restoration mode: $mode" ;;
+esac
+
+valid_path "$target" ||
+    die "Invalid configuration path"
+
+grep -Fxq -- "$target" "$snapshot/files.list" ||
+    die "Configuration not present in snapshot"
+
+index=""
+
+for i in "${!targets[@]}"; do
+    if [[ "${targets[$i]}" == "$target" ]]; then
+        index="$i"
+        break
+    fi
+done
+
+[[ -n "$index" ]] ||
+    die "Configuration is not currently managed"
+
+# Protect the management utilities themselves.
+[[ "$target" == .config/* ]] ||
+    die "Only application configurations can be restored"
+
+saved="$snapshot/files/$target"
+destination="$repo/${sources[$index]}"
+
+[[ -f "$saved" && ! -L "$saved" ]] ||
+    die "Invalid snapshot configuration"
+
+[[ "$(realpath -e "$saved")" == "$snapshot/files/$target" ]] ||
+    die "Unexpected snapshot path"
+
+[[ "$(realpath -e "$destination")" == "$destination" ]] ||
+    die "Unexpected repository path"
+
+is_linked "${sources[$index]}" "$target" ||
+    die "Active configuration is not correctly linked"
+
+echo
+echo "Snapshot: $snapshot_id"
+echo "Configuration: $target"
+echo "Repository file: $destination"
+
+if cmp -s "$saved" "$destination"; then
+    echo "[OK] Configuration already matches snapshot"
+    exit 0
+fi
+
+if [[ "$mode" == "--dry-run" ]]; then
+    echo
+    echo "[DRY RUN] Would restore configuration"
+    echo "No files were modified."
+    exit 0
+fi
+
+echo
+echo "Creating safety snapshot before restoration..."
+
+bash "$repo/bin/dotbackup"
+
+# Stage restored content alongside the destination.
+temporary="$(mktemp -- "${destination}.restore-XXXXXX")"
+
+trap 'rm -f -- "$temporary"' EXIT
+
+cp -p -- "$saved" "$temporary"
+cmp -- "$saved" "$temporary"
+
+# Replace repository file without removing its active symlink.
+mv -T -- "$temporary" "$destination"
+
+echo
+echo "[RESTORED] $target"
+echo "Symbolic link preserved."
+echo "Review changes using git diff."
+

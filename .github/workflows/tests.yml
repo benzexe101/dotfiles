@@ -32,6 +32,8 @@ jobs:
           bash -n lib/dotfiles.sh
           bash -n tests/test-dotfiles.sh
           bash -n bin/dotbackup
+          bash -n bin/dotrestore
+          bash -n tests/test-recovery.sh
 
       - name: Prepare isolated repository
         run: |
@@ -40,3 +42,6 @@ jobs:
 
       - name: Run regression tests
         run: bash tests/test-dotfiles.sh
+
+      - name: Run backup and recovery tests
+        run: bash tests/test-recovery.sh
