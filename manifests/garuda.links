@@ -23,3 +23,4 @@ caelestia/user-config.fish|.config/caelestia/user-config.fish
 caelestia/keybinds.md|.config/caelestia/keybinds.md
 hypr/hypr-user.lua|.config/caelestia/hypr-user.lua
 hypr/hypr-vars.lua|.config/caelestia/hypr-vars.lua
+fish/functions/dotpull.fish|.config/fish/functions/dotpull.fish
