@@ -16,3 +16,7 @@ bin/dotpackages|.local/bin/dotpackages
 bin/dotrestore|.local/bin/dotrestore
 bin/dotbackup|.local/bin/dotbackup
 fish/functions/dotpull.fish|.config/fish/functions/dotpull.fish
+bin/pdf-picker|.local/bin/pdf-picker
+bin/rofi-colors|.local/bin/rofi-colors
+rofi/pdf-picker.rasi|.config/rofi/pdf-picker.rasi
+zathura/zathurarc|.config/zathura/zathurarc

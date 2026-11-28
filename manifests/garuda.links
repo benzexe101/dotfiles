@@ -1,8 +1,4 @@
-bin/pdf-picker|.local/bin/pdf-picker
-bin/rofi-colors|.local/bin/rofi-colors
-rofi/pdf-picker.rasi|.config/rofi/pdf-picker.rasi
 foot/foot.ini|.config/foot/foot.ini
-zathura/zathurarc|.config/zathura/zathurarc
 fish/config.fish|.config/fish/config.fish
 fish/functions/cam.fish|.config/fish/functions/cam.fish
 fish/functions/define.fish|.config/fish/functions/define.fish

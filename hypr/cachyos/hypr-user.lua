@@ -87,3 +87,5 @@ if hostname == "BenX1" then
 		{ locked = true }
 	)
 end
+-- Open the ebook library.
+hl.bind("SUPER + SHIFT + P", hl.dsp.exec_cmd(home .. "/.local/bin/pdf-picker"))

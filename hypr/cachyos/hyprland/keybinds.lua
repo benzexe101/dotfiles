@@ -151,8 +151,14 @@ create_bind(vars.kbTodoWs, fn.toggle("todo"))
 -- Apps
 create_bind(vars.kbTerminal, hl.dsp.exec_cmd(vars.terminal))
 create_bind(vars.kbBrowser, hl.dsp.exec_cmd(vars.browser))
+-- Text editor
 create_bind(vars.kbEditor, hl.dsp.exec_cmd(vars.editor))
-create_bind(vars.kbFileExplorer, hl.dsp.exec_cmd(vars.fileExplorer))
+
+-- Terminal file manager
+create_bind(vars.kbFileExplorer, hl.dsp.exec_cmd("foot --app-id=yazi yazi"))
+
+-- Graphical file manager
+create_bind("SUPER + SHIFT + E", hl.dsp.exec_cmd(vars.fileExplorer))
 create_bind(vars.kbAudioSettings, hl.dsp.exec_cmd(vars.audioSettings))
 
 -- Utilities
