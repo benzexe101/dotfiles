@@ -43,6 +43,7 @@ link_file() {
 link_file "bin/pdf-picker" ".local/bin/pdf-picker"
 link_file "bin/rofi-colors" ".local/bin/rofi-colors"
 link_file "bin/dotdoctor" ".local/bin/dotdoctor"
+link_file "bin/dotprofile" ".local/bin/dotprofile"
 
 # ----------------------------------------
 # Application configurations

@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+source /etc/os-release
+
+host="$(hostname)"
+arch="$(uname -m)"
+
+case "$ID:$arch" in
+    garuda:x86_64)
+        profile="garuda"
+        ;;
+    cachyos:x86_64)
+        profile="cachyos"
+        ;;
+    fedora:aarch64)
+        profile="asahi"
+        ;;
+    *)
+        profile="unknown"
+        ;;
+esac
+
+case "${1:-}" in
+    --name)
+        echo "$profile"
+        ;;
+    *)
+        echo "DOTFILES PROFILE"
+        echo "---------------------------"
+        echo "Hostname:     $host"
+        echo "Distribution: $PRETTY_NAME"
+        echo "Architecture: $arch"
+        echo "Profile:      $profile"
+        ;;
+esac
+

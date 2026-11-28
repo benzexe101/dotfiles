@@ -28,6 +28,8 @@ echo "Checking custom scripts..."
 
 check_link "bin/pdf-picker" ".local/bin/pdf-picker"
 check_link "bin/rofi-colors" ".local/bin/rofi-colors"
+check_link "bin/dotdoctor" ".local/bin/dotdoctor"
+check_link "bin/dotprofile" ".local/bin/dotprofile"
 
 echo
 echo "Checking application configurations..."
