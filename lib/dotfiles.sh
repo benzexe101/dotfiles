@@ -119,4 +119,26 @@ is_linked() {
        -e "$target" &&
        "$(readlink -f "$target")" == "$(readlink -f "$source")" ]]
 }
+validate_target_parents() {
+    local relative="$1"
+    local parent
+    local current="$HOME"
+    local part
+    local -a parts
 
+    parent="$(dirname -- "$relative")"
+
+    IFS='/' read -r -a parts <<< "$parent"
+
+    for part in "${parts[@]}"; do
+        current="$current/$part"
+
+        if [[ -L "$current" ]]; then
+            die "Unsafe parent symbolic link: $current"
+        fi
+
+        if [[ -e "$current" && ! -d "$current" ]]; then
+            die "Parent is not a directory: $current"
+        fi
+    done
+}

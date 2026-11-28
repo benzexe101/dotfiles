@@ -1,7 +1,6 @@
 bin/dotdoctor|.local/bin/dotdoctor
 bin/dotprofile|.local/bin/dotprofile
 bin/link-dotfiles|.local/bin/link-dotfiles
-yazi/keymap.toml|.config/yazi/keymap.toml
 nvim/init.lua|.config/nvim/init.lua
 nvim/lazy-lock.json|.config/nvim/lazy-lock.json
 nvim/lua/remap.lua|.config/nvim/lua/remap.lua

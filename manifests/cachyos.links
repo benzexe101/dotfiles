@@ -1,0 +1,20 @@
+# CachyOS-specific Hyprland configurations
+hypr/cachyos/hyprland.lua|.config/hypr/hyprland.lua
+hypr/cachyos/variables.lua|.config/hypr/variables.lua
+hypr/cachyos/monitors.lua|.config/hypr/monitors.lua
+hypr/cachyos/hyprland/keybinds.lua|.config/hypr/hyprland/keybinds.lua
+hypr/cachyos/scripts/clamshell.sh|.config/hypr/scripts/clamshell.sh
+hypr/cachyos/scripts/cheatsheet-toggle.sh|.config/hypr/scripts/cheatsheet-toggle.sh
+
+# CachyOS-specific Caelestia configurations
+hypr/cachyos/hypr-user.lua|.config/caelestia/hypr-user.lua
+hypr/cachyos/hypr-vars.lua|.config/caelestia/hypr-vars.lua
+profiles/cachyos/caelestia/shell.json|.config/caelestia/shell.json
+profiles/cachyos/caelestia/user-config.fish|.config/caelestia/user-config.fish
+
+# Additional Neovim plugins
+nvim/lua/plugins/jupyter.lua|.config/nvim/lua/plugins/jupyter.lua
+nvim/lua/plugins/tex-preview.lua|.config/nvim/lua/plugins/tex-preview.lua
+nvim/lua/plugins/vimtex.lua|.config/nvim/lua/plugins/vimtex.lua
+nvim/lua/plugins/live-preview.nvim.lua|.config/nvim/lua/plugins/live-preview.nvim.lua
+yazi/cachyos/keymap.toml|.config/yazi/keymap.toml

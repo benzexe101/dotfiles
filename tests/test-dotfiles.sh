@@ -145,6 +145,64 @@ if manager >/dev/null 2>&1 &&
 else
     report fail "Existing configuration backed up"
 fi
+# Test 9: Reject a parent symlink pointing into the repository.
+ln -s "$test_repo/fixtures" "$test_home/.config/unsafe"
+
+printf '%s\n' \
+    'fixtures/example.conf|.config/new.conf' \
+    'fixtures/example.conf|.config/unsafe/example.conf' \
+    > "$test_repo/manifests/common.links"
+
+if output="$(manager 2>&1)"; then
+    report fail "Repository parent symlink rejected"
+elif [[ "$output" == *"Unsafe parent symbolic link"* ]] &&
+     [[ ! -e "$test_home/.config/new.conf" ]] &&
+     [[ ! -L "$test_home/.config/new.conf" ]] &&
+     [[ ! -L "$test_repo/fixtures/example.conf" ]] &&
+     grep -Fxq "sample configuration" "$test_repo/fixtures/example.conf"; then
+    report pass "Repository parent symlink rejected"
+else
+    report fail "Repository parent symlink rejected"
+fi
+
+rm "$test_home/.config/unsafe"
+
+# Test 10: Reject a parent symlink pointing elsewhere.
+mkdir -p "$sandbox/external"
+
+ln -s "$sandbox/external" "$test_home/.config/unsafe"
+
+if output="$(manager 2>&1)"; then
+    report fail "External parent symlink rejected"
+elif [[ "$output" == *"Unsafe parent symbolic link"* ]] &&
+     [[ ! -e "$sandbox/external/example.conf" ]] &&
+     [[ ! -e "$test_home/.config/new.conf" ]]; then
+    report pass "External parent symlink rejected"
+else
+    report fail "External parent symlink rejected"
+fi
+
+rm "$test_home/.config/unsafe"
+
+# Test 11: Reject a dangling parent symlink.
+ln -s "$sandbox/nonexistent" "$test_home/.config/unsafe"
+
+if output="$(manager 2>&1)"; then
+    report fail "Dangling parent symlink rejected"
+elif [[ "$output" == *"Unsafe parent symbolic link"* ]] &&
+     [[ -L "$test_home/.config/unsafe" ]] &&
+     [[ ! -e "$test_home/.config/new.conf" ]]; then
+    report pass "Dangling parent symlink rejected"
+else
+    report fail "Dangling parent symlink rejected"
+fi
+
+rm "$test_home/.config/unsafe"
+
+# Restore the original test manifest.
+echo 'fixtures/example.conf|.config/example.conf' \
+    > "$test_repo/manifests/common.links"
+
 
 echo
 echo "========================================"

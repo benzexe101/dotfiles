@@ -62,10 +62,16 @@ echo
 
 # Validate targets before modifying anything.
 for target in "${targets[@]}"; do
+    validate_target_parents "$target"
+
     if [[ -d "$HOME/$target" && ! -L "$HOME/$target" ]]; then
         die "Target is a directory: $target"
     fi
 done
+
+# Validate the directory used for configuration backups.
+validate_target_parents \
+    ".local/state/dotfiles-backup/placeholder"
 
 for i in "${!sources[@]}"; do
     link_file "${sources[$i]}" "${targets[$i]}"
