@@ -1,6 +1,7 @@
 # dotfiles
 
 Neovim, Hyprland, and kanata config.
+[![Dotfiles CI](https://github.com/benzexe101/dotfiles/actions/workflows/tests.yml/badge.svg)](https://github.com/benzexe101/dotfiles/actions/workflows/tests.yml)
 
 Neovim is set up for C++, Rust, Python, TypeScript, and Java, with LSP,
 completion, formatting, and a debugger. Works on Linux and Windows.
