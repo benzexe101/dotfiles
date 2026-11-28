@@ -36,21 +36,70 @@ link_file() {
     echo "Linked: $target"
 }
 
+# ----------------------------------------
 # Custom scripts
+# ----------------------------------------
+
 link_file "bin/pdf-picker" ".local/bin/pdf-picker"
 link_file "bin/rofi-colors" ".local/bin/rofi-colors"
 
+# ----------------------------------------
 # Application configurations
+# ----------------------------------------
+
 link_file "rofi/pdf-picker.rasi" ".config/rofi/pdf-picker.rasi"
 link_file "yazi/keymap.toml" ".config/yazi/keymap.toml"
 link_file "zathura/zathurarc" ".config/zathura/zathurarc"
 link_file "foot/foot.ini" ".config/foot/foot.ini"
 
-# Garuda-specific Hyprland configuration
+# ----------------------------------------
+# Garuda Hyprland
+# ----------------------------------------
+
 link_file "hypr/garuda/variables.lua" ".config/hypr/variables.lua"
 link_file "hypr/garuda/hyprland/keybinds.lua" ".config/hypr/hyprland/keybinds.lua"
+
+# ----------------------------------------
+# Neovim
+# ----------------------------------------
+
+link_file "nvim/init.lua" ".config/nvim/init.lua"
+link_file "nvim/lazy-lock.json" ".config/nvim/lazy-lock.json"
+link_file "nvim/lua/remap.lua" ".config/nvim/lua/remap.lua"
+
+for source in "$repo"/nvim/lua/plugins/*.lua; do
+    name="$(basename "$source")"
+    link_file "nvim/lua/plugins/$name" ".config/nvim/lua/plugins/$name"
+done
+
+link_file "nvim/queries/lua/highlights.scm" ".config/nvim/queries/lua/highlights.scm"
+
+# ----------------------------------------
+# Fish
+# ----------------------------------------
+
+link_file "fish/config.fish" ".config/fish/config.fish"
+
+for source in "$repo"/fish/functions/*.fish; do
+    name="$(basename "$source")"
+    link_file "fish/functions/$name" ".config/fish/functions/$name"
+done
+
+# ----------------------------------------
+# Caelestia
+# ----------------------------------------
+
+link_file "caelestia/shell.json" ".config/caelestia/shell.json"
+link_file "caelestia/user-config.fish" ".config/caelestia/user-config.fish"
+link_file "caelestia/keybinds.md" ".config/caelestia/keybinds.md"
+
+link_file "hypr/hypr-user.lua" ".config/caelestia/hypr-user.lua"
+link_file "hypr/hypr-vars.lua" ".config/caelestia/hypr-vars.lua"
+
+# ----------------------------------------
+# Completion
+# ----------------------------------------
 
 echo
 echo "Dotfiles linked successfully."
 echo "Backups, if needed: $backup"
-
