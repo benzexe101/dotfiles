@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+
+# Synchronize Caelestia colors
+"$HOME/.local/bin/rofi-colors" || exit 1
+
+theme="$HOME/.config/rofi/pdf-picker.rasi"
+books="$HOME/Documents/Media/Books"
+current="$books"
+
+# Shared Rofi configuration
+menu() {
+    rofi -dmenu \
+        -i \
+        -no-custom \
+        -matching fuzzy \
+        -no-sort \
+        -theme "$theme" \
+        -kb-row-down "Down,j" \
+        -kb-row-up "Up,k" \
+        -kb-accept-entry "Return,KP_Enter,l" \
+        -kb-page-next "Page_Down,Control+d" \
+        -kb-page-prev "Page_Up,Control+u" \
+        -kb-remove-char-forward "Delete" \
+        -kb-remove-to-sol "Control+Shift+u" \
+        -kb-cancel "Escape,q" \
+        "$@"
+}
+
+# Choose a reader
+open_book() {
+    local file="$1"
+    local reader
+
+    reader=$(printf '%s\n' "Zathura" "Bookokrat" |
+        menu -p "Open with" \
+        -theme-str 'listview { lines: 2; } entry { placeholder: "Choose a reader..."; }') || return
+
+    case "$reader" in
+        Zathura)
+            zathura "$file" &
+            ;;
+        Bookokrat)
+            foot --app-id=bookokrat bookokrat "$file" &
+            ;;
+    esac
+}
+
+# Interactive directory browser
+while true; do
+    labels=("↑ Parent directory" "⌂ Home directory" "📚 Books directory" "🔍 Search all books")
+    paths=("$(dirname "$current")" "$HOME" "$books" "")
+
+    # Directories first
+    while IFS= read -r -d '' folder; do
+        labels+=("📁 ${folder##*/}/")
+        paths+=("$folder")
+    done < <(
+        find "$current" -mindepth 1 -maxdepth 1 \
+            -type d ! -name '.*' ! -name '*.sdr' \
+            -print0 | sort -zf
+    )
+
+    # Books second
+    while IFS= read -r -d '' file; do
+        labels+=("📖 ${file##*/}")
+        paths+=("$file")
+    done < <(
+        find "$current" -maxdepth 1 -type f \
+            \( -iname '*.pdf' -o -iname '*.epub' \
+            -o -iname '*.djvu' \) \
+            -print0 | sort -zf
+    )
+
+    # Display current directory
+   selected=$(printf '%s\n' "${labels[@]}" |
+    menu -p "${current##*/}" \
+        -format i \
+        -kb-custom-1 "h")
+
+status=$?
+
+# Vim-style parent directory navigation
+if [[ "$status" == 10 ]]; then
+    current="$(dirname "$current")"
+    continue
+fi
+
+[[ "$status" == 0 ]] || exit 0
+
+    [[ "$selected" =~ ^[0-9]+$ ]] || exit 0
+
+    # Search the entire library
+    if [[ "$selected" == 3 ]]; then
+        file=$(fd --type f \
+            --extension pdf \
+            --extension epub \
+            --extension djvu \
+            . "$HOME" |
+            menu -p "Search all books") || continue
+
+        if [[ -n "$file" ]]; then
+            open_book "$file"
+            exit 0
+        fi
+
+        continue
+    fi
+
+    target="${paths[$selected]}"
+
+    # Enter directory or open book
+    if [[ -d "$target" ]]; then
+        current="$target"
+    elif [[ -f "$target" ]]; then
+        open_book "$target"
+        exit 0
+    fi
+done
+

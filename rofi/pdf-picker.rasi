@@ -1,0 +1,63 @@
+@import "colors.rasi"
+
+* {
+    font: "JetBrains Mono 11";
+    background-color: transparent;
+    text-color: @fg;
+}
+
+window {
+    width: 55%;
+    border: 2px;
+    border-color: @outline;
+    border-radius: 20px;
+    background-color: @bg;
+    padding: 20px;
+    location: center;
+}
+
+mainbox {
+    spacing: 14px;
+    children: [ inputbar, listview ];
+}
+
+inputbar {
+    background-color: @surface;
+    border-radius: 12px;
+    padding: 14px;
+    spacing: 12px;
+    children: [ prompt, entry ];
+}
+
+prompt {
+    text-color: @accent;
+}
+
+entry {
+    placeholder: "Search current directory...";
+    placeholder-color: @muted;
+}
+
+listview {
+    lines: 10;
+    spacing: 5px;
+    scrollbar: false;
+    fixed-height: false;
+}
+
+element {
+    padding: 12px;
+    border-radius: 10px;
+}
+
+element-text {
+    vertical-align: 0.5;
+    background-color: inherit;
+    text-color: inherit;
+}
+
+element selected.normal {
+    background-color: @selected;
+    text-color: @selected-fg;
+}
+

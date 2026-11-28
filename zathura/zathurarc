@@ -1,0 +1,7 @@
+set filemonitor inotify
+
+# Book library
+map <C-p> exec "/home/ben/.local/bin/pdf-picker"
+
+# Browse current document directory using Yazi
+map <C-o> exec "foot --app-id=zathura-yazi yazi '$FILE'"

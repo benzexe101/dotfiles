@@ -1,0 +1,9 @@
+[[mgr.prepend_keymap]]
+on = ["c", "y"]
+run = '''shell -- echo -n "file://$0" | wl-copy -t text/uri-list'''
+desc = "Copy file to system clipboard"
+
+[[mgr.prepend_keymap]]
+on = ["c", "t"]
+run = '''shell -- wl-copy < "$0"'''
+desc = "Copy file contents as text"
