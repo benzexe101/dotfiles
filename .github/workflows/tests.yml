@@ -1,0 +1,41 @@
+name: Dotfiles CI
+
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+    branches: [main]
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression-tests:
+    name: Dotfiles Regression Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Validate Bash syntax
+        run: |
+          bash -n bin/link-dotfiles
+          bash -n bin/dotdoctor
+          bash -n bin/dotprofile
+          bash -n lib/dotfiles.sh
+          bash -n tests/test-dotfiles.sh
+
+      - name: Prepare isolated repository
+        run: |
+          mkdir -p "$HOME/dev/dotfiles"
+          cp -a "$GITHUB_WORKSPACE/." "$HOME/dev/dotfiles/"
+
+      - name: Run regression tests
+        run: bash tests/test-dotfiles.sh
