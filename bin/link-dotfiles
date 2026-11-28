@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+repo="$HOME/dev/dotfiles"
+backup="$HOME/.local/state/dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
+
+link_file() {
+    local source="$repo/$1"
+    local target="$HOME/$2"
+
+    # Verify source exists
+    if [[ ! -f "$source" ]]; then
+        echo "Missing source: $source"
+        return 1
+    fi
+
+    mkdir -p "$(dirname "$target")"
+
+    # Skip correctly linked files
+    if [[ -L "$target" ]] &&
+       [[ "$(readlink -f "$target")" == "$(readlink -f "$source")" ]]; then
+        echo "Already linked: $target"
+        return 0
+    fi
+
+    # Back up existing configuration
+    if [[ -e "$target" || -L "$target" ]]; then
+        mkdir -p "$(dirname "$backup/$2")"
+        mv -- "$target" "$backup/$2"
+        echo "Backed up: $target"
+    fi
+
+    # Create symbolic link
+    ln -s -- "$source" "$target"
+    echo "Linked: $target"
+}
+
+# Custom scripts
+link_file "bin/pdf-picker" ".local/bin/pdf-picker"
+link_file "bin/rofi-colors" ".local/bin/rofi-colors"
+
+# Application configurations
+link_file "rofi/pdf-picker.rasi" ".config/rofi/pdf-picker.rasi"
+link_file "yazi/keymap.toml" ".config/yazi/keymap.toml"
+link_file "zathura/zathurarc" ".config/zathura/zathurarc"
+link_file "foot/foot.ini" ".config/foot/foot.ini"
+
+# Garuda-specific Hyprland configuration
+link_file "hypr/garuda/variables.lua" ".config/hypr/variables.lua"
+link_file "hypr/garuda/hyprland/keybinds.lua" ".config/hypr/hyprland/keybinds.lua"
+
+echo
+echo "Dotfiles linked successfully."
+echo "Backups, if needed: $backup"
+
