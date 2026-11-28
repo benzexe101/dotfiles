@@ -1,0 +1,15 @@
+bin/dotdoctor|.local/bin/dotdoctor
+bin/dotprofile|.local/bin/dotprofile
+bin/link-dotfiles|.local/bin/link-dotfiles
+yazi/keymap.toml|.config/yazi/keymap.toml
+nvim/init.lua|.config/nvim/init.lua
+nvim/lazy-lock.json|.config/nvim/lazy-lock.json
+nvim/lua/remap.lua|.config/nvim/lua/remap.lua
+nvim/lua/plugins/dap.lua|.config/nvim/lua/plugins/dap.lua
+nvim/lua/plugins/harpoon.lua|.config/nvim/lua/plugins/harpoon.lua
+nvim/lua/plugins/iron.lua|.config/nvim/lua/plugins/iron.lua
+nvim/lua/plugins/lang.lua|.config/nvim/lua/plugins/lang.lua
+nvim/lua/plugins/markdown.lua|.config/nvim/lua/plugins/markdown.lua
+nvim/lua/plugins/telescope.lua|.config/nvim/lua/plugins/telescope.lua
+nvim/lua/plugins/which-key.lua|.config/nvim/lua/plugins/which-key.lua
+nvim/queries/lua/highlights.scm|.config/nvim/queries/lua/highlights.scm

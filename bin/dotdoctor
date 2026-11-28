@@ -1,105 +1,72 @@
 #!/usr/bin/env bash
 
-repo="$HOME/dev/dotfiles"
+set -euo pipefail
+
+source "$HOME/dev/dotfiles/lib/dotfiles.sh"
+
+parse_args "$@"
+load_manifest
+
 issues=0
-
-check_link() {
-    local source="$repo/$1"
-    local target="$HOME/$2"
-
-    if [[ ! -f "$source" ]]; then
-        printf '[MISSING SOURCE] %s\n' "$source"
-        ((issues+=1))
-    elif [[ -L "$target" ]] &&
-         [[ "$(readlink -f "$target")" == "$(readlink -f "$source")" ]]; then
-        printf '[OK] %s\n' "$2"
-    else
-        printf '[LINK ISSUE] %s\n' "$2"
-        ((issues+=1))
-    fi
-}
+passed=0
 
 echo "========================================"
 echo "           DOTFILES DOCTOR"
 echo "========================================"
-
+echo "Profile: $profile"
+echo "Configurations: ${#sources[@]}"
 echo
-echo "Checking custom scripts..."
 
-check_link "bin/pdf-picker" ".local/bin/pdf-picker"
-check_link "bin/rofi-colors" ".local/bin/rofi-colors"
-check_link "bin/dotdoctor" ".local/bin/dotdoctor"
-check_link "bin/dotprofile" ".local/bin/dotprofile"
+echo "Checking symbolic links..."
 
-echo
-echo "Checking application configurations..."
+for i in "${!sources[@]}"; do
 
-check_link "foot/foot.ini" ".config/foot/foot.ini"
-check_link "rofi/pdf-picker.rasi" ".config/rofi/pdf-picker.rasi"
-check_link "yazi/keymap.toml" ".config/yazi/keymap.toml"
-check_link "zathura/zathurarc" ".config/zathura/zathurarc"
+    if is_linked "${sources[$i]}" "${targets[$i]}"; then
+        printf '[OK] %s\n' "${targets[$i]}"
+        ((passed+=1))
+    else
+        printf '[LINK ISSUE] %s\n' "${targets[$i]}"
+        ((issues+=1))
+    fi
 
-echo
-echo "Checking Hyprland..."
-
-check_link "hypr/garuda/variables.lua" ".config/hypr/variables.lua"
-check_link "hypr/garuda/hyprland/keybinds.lua" ".config/hypr/hyprland/keybinds.lua"
-
-echo
-echo "Checking Neovim..."
-
-check_link "nvim/init.lua" ".config/nvim/init.lua"
-check_link "nvim/lazy-lock.json" ".config/nvim/lazy-lock.json"
-check_link "nvim/lua/remap.lua" ".config/nvim/lua/remap.lua"
-
-for source in "$repo"/nvim/lua/plugins/*.lua; do
-    name="$(basename "$source")"
-    check_link "nvim/lua/plugins/$name" ".config/nvim/lua/plugins/$name"
 done
-
-check_link "nvim/queries/lua/highlights.scm" ".config/nvim/queries/lua/highlights.scm"
-
-echo
-echo "Checking Fish..."
-
-check_link "fish/config.fish" ".config/fish/config.fish"
-
-for source in "$repo"/fish/functions/*.fish; do
-    name="$(basename "$source")"
-    check_link "fish/functions/$name" ".config/fish/functions/$name"
-done
-
-echo
-echo "Checking Caelestia..."
-
-check_link "caelestia/shell.json" ".config/caelestia/shell.json"
-check_link "caelestia/user-config.fish" ".config/caelestia/user-config.fish"
-check_link "caelestia/keybinds.md" ".config/caelestia/keybinds.md"
-check_link "hypr/hypr-user.lua" ".config/caelestia/hypr-user.lua"
-check_link "hypr/hypr-vars.lua" ".config/caelestia/hypr-vars.lua"
 
 echo
 echo "Checking dependencies..."
 
-for cmd in nvim fish foot yazi rofi fd zathura bookokrat \
-           dolphin hyprctl caelestia python3 git wl-copy \
-           starship zoxide direnv eza; do
+dependencies=(nvim yazi git bash)
+
+if [[ "$profile" == "garuda" ]]; then
+    dependencies+=(
+        fish foot rofi fd zathura bookokrat
+        dolphin hyprctl caelestia python3
+        wl-copy starship zoxide direnv eza
+    )
+fi
+
+for cmd in "${dependencies[@]}"; do
+
     if command -v "$cmd" >/dev/null 2>&1; then
         printf '[OK] %s\n' "$cmd"
+        ((passed+=1))
     else
         printf '[MISSING] %s\n' "$cmd"
         ((issues+=1))
     fi
+
 done
 
-echo
-echo "Checking dynamic colors..."
+if [[ "$profile" == "garuda" ]]; then
+    echo
+    echo "Checking dynamic colors..."
 
-if [[ -f "$HOME/.local/state/caelestia/scheme.json" ]]; then
-    echo "[OK] Caelestia color scheme"
-else
-    echo "[MISSING] Caelestia color scheme"
-    ((issues+=1))
+    if [[ -f "$HOME/.local/state/caelestia/scheme.json" ]]; then
+        echo "[OK] Caelestia color scheme"
+        ((passed+=1))
+    else
+        echo "[MISSING] Caelestia color scheme"
+        ((issues+=1))
+    fi
 fi
 
 echo
@@ -109,11 +76,13 @@ git -C "$repo" status --short --branch
 
 echo
 echo "========================================"
+echo "Passed: $passed"
+echo "Issues: $issues"
 
 if (( issues == 0 )); then
     echo "All checks passed."
 else
-    echo "$issues issue(s) detected."
+    echo "Review the issues listed above."
 fi
 
 echo "========================================"

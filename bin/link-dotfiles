@@ -2,106 +2,84 @@
 
 set -euo pipefail
 
-repo="$HOME/dev/dotfiles"
-backup="$HOME/.local/state/dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
+source "$HOME/dev/dotfiles/lib/dotfiles.sh"
+
+parse_args "$@"
+load_manifest
+
+backup=""
 
 link_file() {
     local source="$repo/$1"
     local target="$HOME/$2"
 
-    # Verify source exists
-    if [[ ! -f "$source" ]]; then
-        echo "Missing source: $source"
-        return 1
+    if is_linked "$1" "$2"; then
+        printf '[OK] Already linked: %s\n' "$2"
+        return
+    fi
+
+    if [[ -d "$target" && ! -L "$target" ]]; then
+        die "Target is a directory: $target"
+    fi
+
+    if [[ "$dry_run" == true ]]; then
+        if [[ -e "$target" || -L "$target" ]]; then
+            printf '[DRY RUN] Back up: %s\n' "$target"
+        fi
+
+        printf '[DRY RUN] Link: %s -> %s\n' "$target" "$source"
+        return
     fi
 
     mkdir -p "$(dirname "$target")"
 
-    # Skip correctly linked files
-    if [[ -L "$target" ]] &&
-       [[ "$(readlink -f "$target")" == "$(readlink -f "$source")" ]]; then
-        echo "Already linked: $target"
-        return 0
-    fi
-
-    # Back up existing configuration
     if [[ -e "$target" || -L "$target" ]]; then
+
+        if [[ -z "$backup" ]]; then
+            mkdir -p "$HOME/.local/state/dotfiles-backup"
+
+            backup="$(mktemp -d \
+                "$HOME/.local/state/dotfiles-backup/$(date +%Y%m%d-%H%M%S)-XXXXXX")"
+        fi
+
         mkdir -p "$(dirname "$backup/$2")"
         mv -- "$target" "$backup/$2"
-        echo "Backed up: $target"
+
+        printf '[BACKUP] %s\n' "$2"
     fi
 
-    # Create symbolic link
-    ln -s -- "$source" "$target"
-    echo "Linked: $target"
+    ln -sT -- "$source" "$target"
+    printf '[LINKED] %s\n' "$2"
 }
 
-# ----------------------------------------
-# Custom scripts
-# ----------------------------------------
+echo "========================================"
+echo "          DOTFILES LINK MANAGER"
+echo "========================================"
+echo "Profile: $profile"
+echo "Configurations: ${#sources[@]}"
+echo "Dry run: $dry_run"
+echo
 
-link_file "bin/pdf-picker" ".local/bin/pdf-picker"
-link_file "bin/rofi-colors" ".local/bin/rofi-colors"
-link_file "bin/dotdoctor" ".local/bin/dotdoctor"
-link_file "bin/dotprofile" ".local/bin/dotprofile"
-
-# ----------------------------------------
-# Application configurations
-# ----------------------------------------
-
-link_file "rofi/pdf-picker.rasi" ".config/rofi/pdf-picker.rasi"
-link_file "yazi/keymap.toml" ".config/yazi/keymap.toml"
-link_file "zathura/zathurarc" ".config/zathura/zathurarc"
-link_file "foot/foot.ini" ".config/foot/foot.ini"
-
-# ----------------------------------------
-# Garuda Hyprland
-# ----------------------------------------
-
-link_file "hypr/garuda/variables.lua" ".config/hypr/variables.lua"
-link_file "hypr/garuda/hyprland/keybinds.lua" ".config/hypr/hyprland/keybinds.lua"
-
-# ----------------------------------------
-# Neovim
-# ----------------------------------------
-
-link_file "nvim/init.lua" ".config/nvim/init.lua"
-link_file "nvim/lazy-lock.json" ".config/nvim/lazy-lock.json"
-link_file "nvim/lua/remap.lua" ".config/nvim/lua/remap.lua"
-
-for source in "$repo"/nvim/lua/plugins/*.lua; do
-    name="$(basename "$source")"
-    link_file "nvim/lua/plugins/$name" ".config/nvim/lua/plugins/$name"
+# Validate targets before modifying anything.
+for target in "${targets[@]}"; do
+    if [[ -d "$HOME/$target" && ! -L "$HOME/$target" ]]; then
+        die "Target is a directory: $target"
+    fi
 done
 
-link_file "nvim/queries/lua/highlights.scm" ".config/nvim/queries/lua/highlights.scm"
-
-# ----------------------------------------
-# Fish
-# ----------------------------------------
-
-link_file "fish/config.fish" ".config/fish/config.fish"
-
-for source in "$repo"/fish/functions/*.fish; do
-    name="$(basename "$source")"
-    link_file "fish/functions/$name" ".config/fish/functions/$name"
+for i in "${!sources[@]}"; do
+    link_file "${sources[$i]}" "${targets[$i]}"
 done
-
-# ----------------------------------------
-# Caelestia
-# ----------------------------------------
-
-link_file "caelestia/shell.json" ".config/caelestia/shell.json"
-link_file "caelestia/user-config.fish" ".config/caelestia/user-config.fish"
-link_file "caelestia/keybinds.md" ".config/caelestia/keybinds.md"
-
-link_file "hypr/hypr-user.lua" ".config/caelestia/hypr-user.lua"
-link_file "hypr/hypr-vars.lua" ".config/caelestia/hypr-vars.lua"
-
-# ----------------------------------------
-# Completion
-# ----------------------------------------
 
 echo
-echo "Dotfiles linked successfully."
-echo "Backups, if needed: $backup"
+
+if [[ "$dry_run" == true ]]; then
+    echo "Dry run complete. No files were modified."
+else
+    echo "Dotfiles linked successfully."
+
+    if [[ -n "$backup" ]]; then
+        echo "Backups: $backup"
+    fi
+fi
+
