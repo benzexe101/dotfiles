@@ -10,10 +10,10 @@ desc = "Go to Boox"
 
 [[mgr.prepend_keymap]]
 on = ["c", "y"]
-run = '''shell -- echo -n "file://$0" | wl-copy -t text/uri-list'''
-desc = "Copy file to system clipboard"
+run = '''shell -- python3 -c 'import pathlib, sys; print(*(pathlib.Path(p).as_uri() for p in sys.argv[1:]), sep="\r\n")' %s | wl-copy -t text/uri-list'''
+desc = "Copy files to system clipboard"
 
 [[mgr.prepend_keymap]]
 on = ["c", "t"]
-run = '''shell -- wl-copy < "$0"'''
+run = '''shell -- wl-copy --type text/plain < %h'''
 desc = "Copy file contents as text"
